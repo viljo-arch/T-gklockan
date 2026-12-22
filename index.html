@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Avgångsklocka</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background: #000;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 16px;
+      text-align: center;
+      transition: background 0.25s ease;
+    }
+    body.state-countdown { background: #1c1c1c; }
+    body.state-departure { background: #0d3b13; }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      min-height: 520px;
+      background: #000;
+      border-radius: 16px;
+      padding: 18px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    body.state-countdown .card { background: #1c1c1c; }
+    body.state-departure .card { background: #0d3b13; }
+
+    #view-search {
+      justify-content: center;
+      gap: 14px;
+    }
+    h1 { font-size: 32px; font-weight: 700; margin-bottom: 6px; }
+    input {
+      width: 100%;
+      padding: 18px;
+      font-size: 22px;
+      border-radius: 12px;
+      border: 1px solid #444;
+      background: #111;
+      color: #fff;
+      text-align: center;
+    }
+    button {
+      width: 100%;
+      padding: 18px;
+      font-size: 20px;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      background: #1976d2;
+      color: #fff;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: transparent;
+      border: 1px solid #666;
+      color: #ccc;
+      font-size: 18px;
+      padding: 14px;
+    }
+    .status { color: #aaa; font-size: 17px; min-height: 24px; }
+
+    .top-bar {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .delay {
+      width: 100%;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.25;
+      min-height: 26px;
+      color: #888;
+      word-break: break-word;
+    }
+    .delay.late { color: #ff5252; }
+    .delay.early { color: #4caf50; }
+    .train-number {
+      width: 100%;
+      color: #fff;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+    .passage-point {
+      width: 100%;
+      color: #999;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .main-block {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin: 8px 0;
+    }
+    .label {
+      color: #999;
+      font-size: 17px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .station {
+      font-size: clamp(36px, 11vw, 64px);
+      font-weight: 700;
+      line-height: 1.12;
+      margin: 6px 0 2px;
+      word-break: break-word;
+    }
+    .station-type {
+      color: #aaa;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      min-height: 18px;
+    }
+    .countdown {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: clamp(76px, 26vw, 148px);
+      font-weight: 800;
+      line-height: 1;
+      margin: 8px 0 12px;
+    }
+    .countdown.early { color: #888; }
+    .countdown.urgent { color: #ff5252; }
+    .avgang {
+      font-size: clamp(46px, 15vw, 84px);
+      font-weight: 900;
+      letter-spacing: 2px;
+      margin: 10px 0 14px;
+    }
+    .sub {
+      color: #e0e0e0;
+      font-size: 19px;
+      line-height: 1.35;
+      white-space: pre-line;
+      margin-bottom: 6px;
+    }
+    .sub.departure-info {
+      font-family: inherit;
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      margin: 8px 0;
+    }
+    .sub.arrival { font-size: 24px; line-height: 1.35; }
+    .track {
+      color: #fff;
+      font-size: clamp(26px, 7vw, 36px);
+      font-weight: 700;
+      min-height: 1.1em;
+    }
+
+    .footer-block {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    #btnStop { margin-top: 0; }
+    .terminus-arrival {
+      width: 100%;
+      padding: 6px 8px;
+      color: #ddd;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      text-align: center;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- Sökvy -->
+  <div id="view-search" class="card">
+    <h1>Avgångsklocka</h1>
+    <input id="apiKey" type="password" placeholder="Trafikverket API-nyckel" autocomplete="off" />
+    <input id="trainNo" type="tel" inputmode="numeric" placeholder="Tågnummer (t.ex. 847)" autocomplete="off" />
+    <button id="btnStart">Starta</button>
+    <div id="status" class="status"></div>
+  </div>
+
+  <!-- Klockvy -->
+  <div id="view-clock" class="card hidden">
+    <div class="top-bar">
+      <div id="delayValue" class="delay">—</div>
+      <div id="trainNumber" class="train-number"></div>
+    </div>
+
+    <div class="main-block">
+      <div id="lblTop" class="label">NÄSTA STATION</div>
+      <div id="stationName" class="station">—</div>
+      <div id="stationType" class="station-type"></div>
+      <div id="bigValue" class="countdown hidden">120</div>
+      <div id="subInfo" class="sub"></div>
+      <div id="trackInfo" class="track"></div>
+    </div>
+
+    <div class="footer-block">
+      <button id="btnStop" class="secondary">Stoppa</button>
+      <div id="terminusArrival" class="terminus-arrival hidden"></div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://api.trafikinfo.trafikverket.se/v2/data.json";
+    const STATION_CACHE_KEY = "tv_stations_v2";
+    const PLACE_TYPE_CACHE_KEY = "tv_place_types_v1";
+    const PLACE_TYPE_URL = "https://vektor-pr.trafikverket.se/gis/rest/services/VR_2026/VR_26_Informationslager/MapServer/2/query";
+    const API_KEY_STORAGE = "tv_api_key";
+    const DEFAULT_API_KEY = "d77eb9b8a13f4e6faa5a22ca876ac956";
+
+    const apiKeyInput = document.getElementById("apiKey");
+    const trainNoInput = document.getElementById("trainNo");
+    const statusEl = document.getElementById("status");
+    const viewSearch = document.getElementById("view-search");
+    const viewClock = document.getElementById("view-clock");
+    const lblTop = document.getElementById("lblTop");
+    const stationNameEl = document.getElementById("stationName");
+    const stationTypeEl = document.getElementById("stationType");
+    const bigValueEl = document.getElementById("bigValue");
+    const subInfoEl = document.getElementById("subInfo");
+    const trackInfoEl = document.getElementById("trackInfo");
+    const delayValueEl = document.getElementById("delayValue");
+    const trainNumberEl = document.getElementById("trainNumber");
+
+    let stops = [];
+    let terminus = null;
+    let routeLabel = "";
+    let timerId = null;
+    let refreshTimerId = null;
+    let refreshInProgress = false;
+    let wakeLock = null;
+
+    apiKeyInput.value = localStorage.getItem(API_KEY_STORAGE) || DEFAULT_API_KEY;
+
+    async function requestWakeLock() {
+      try {
+        if ("wakeLock" in navigator) {
+          wakeLock = await navigator.wakeLock.request("screen");
+        }
+      } catch (_) {}
+    }
+
+    function releaseWakeLock() {
+      if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+    }
+
+    async function tvPost(xml) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: xml
+      });
+      if (!res.ok) throw new Error("API-fel (" + res.status + ")");
+      return res.json();
+    }
+
+    async function getStationNames(apiKey) {
+      const cached = localStorage.getItem(STATION_CACHE_KEY);
+      if (cached) {
+        try { return JSON.parse(cached); } catch (_) {}
+      }
+      const xml = `
+        <REQUEST>
+          <LOGIN authenticationkey="${apiKey}" />
+          <QUERY objecttype="TrainStation" schemaversion="1.0">
+            <INCLUDE>LocationSignature</INCLUDE>
+            <INCLUDE>AdvertisedLocationName</INCLUDE>
+          </QUERY>
+        </REQUEST>`;
+      const data = await tvPost(xml);
+      const list = data?.RESPONSE?.RESULT?.[0]?.TrainStation || [];
+      const map = {};
+      for (const s of list) {
+        if (s.LocationSignature && s.AdvertisedLocationName) {
+          map[s.LocationSignature] = s.AdvertisedLocationName;
+        }
+      }
+      localStorage.setItem(STATION_CACHE_KEY, JSON.stringify(map));
+      return map;
+    }
+
+    function normalizePlaceName(value) {
+      return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    async function getPlaceTypes() {
+      const cached = localStorage.getItem(PLACE_TYPE_CACHE_KEY);
+      if (cached) {
+        try {
+          const parsed = JSON.parse(cached);
+          if (parsed && parsed.data && parsed.savedAt && Date.now() - parsed.savedAt < 30 * 24 * 60 * 60 * 1000) {
+            return parsed.data;
+          }
+        } catch (_) {}
+      }
+
+      const map = {};
+      const ambiguous = new Set();
+      let offset = 0;
+      let keepReading = true;
+      while (keepReading) {
+        const params = new URLSearchParams({
+          where: "1=1",
+          outFields: "Plats_3711,Plats_3715",
+          returnGeometry: "false",
+          resultRecordCount: "20000",
+          resultOffset: String(offset),
+          f: "json"
+        });
+        const response = await fetch(PLACE_TYPE_URL + "?" + params.toString());
+        if (!response.ok) throw new Error("Kunde inte hämta trafikplatstyper");
+        const result = await response.json();
+        if (result.error) throw new Error(result.error.message || "Fel från Trafikverkets karttjänst");
+        const features = result.features || [];
+        for (const feature of features) {
+          const a = feature.attributes || {};
+          const key = normalizePlaceName(a.Plats_3711);
+          const type = String(a.Plats_3715 || "").trim();
+          if (!key || !type || ambiguous.has(key)) continue;
+          if (map[key] && map[key] !== type) {
+            delete map[key];
+            ambiguous.add(key);
+          } else {
+            map[key] = type;
+          }
+        }
+        keepReading = !!result.exceededTransferLimit && features.length > 0;
+        offset += features.length;
+      }
+      if (!Object.keys(map).length) throw new Error("Trafikplatstyper saknas i svaret");
+      localStorage.setItem(PLACE_TYPE_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), data: map }));
+      return map;
+    }
+
+    async function addPlaceTypesToStops(list) {
+      try {
+        const map = await getPlaceTypes();
+        for (const stop of list) {
+          stop.placeType = map[normalizePlaceName(stop.name)] || "";
+        }
+      } catch (error) {
+        console.warn("Kunde inte läsa trafikplatstyp:", error);
+      }
+    }
+
+    function showPlaceType(stop) {
+      stationTypeEl.textContent = stop && stop.placeType ? stop.placeType : "";
+    }
+
+    async function fetchTimetable(apiKey, trainIdent) {
+      const today = new Date().toLocaleDateString("sv-SE");
+      const stationMap = await getStationNames(apiKey);
+
+      const xml = `
+        <REQUEST>
+          <LOGIN authenticationkey="${apiKey}" />
+          <QUERY objecttype="TrainAnnouncement" schemaversion="1.8" orderby="AdvertisedTimeAtLocation">
+            <FILTER>
+              <EQ name="AdvertisedTrainIdent" value="${trainIdent}" />
+              <EQ name="Advertised" value="true" />
+              <GTE name="AdvertisedTimeAtLocation" value="${today}T00:00:00" />
+              <LTE name="AdvertisedTimeAtLocation" value="${today}T23:59:59" />
+            </FILTER>
+            <INCLUDE>LocationSignature</INCLUDE>
+            <INCLUDE>ActivityType</INCLUDE>
+            <INCLUDE>AdvertisedTimeAtLocation</INCLUDE>
+            <INCLUDE>Canceled</INCLUDE>
+            <INCLUDE>TrackAtLocation</INCLUDE>
+            <INCLUDE>EstimatedTimeAtLocation</INCLUDE>
+            <INCLUDE>TimeAtLocation</INCLUDE>
+          </QUERY>
+        </REQUEST>`;
+
+      const data = await tvPost(xml);
+      const items = data?.RESPONSE?.RESULT?.[0]?.TrainAnnouncement || [];
+      const seenDepartures = new Set();
+      const departures = [];
+      const arrivalTracks = {};
+      let lastArrival = null;
+
+      for (const item of items) {
+        if (item.Canceled) continue;
+        const sig = item.LocationSignature;
+        const timeStr = item.AdvertisedTimeAtLocation;
+        if (!sig || !timeStr) continue;
+        const epochMs = new Date(timeStr).getTime();
+        if (!Number.isFinite(epochMs)) continue;
+
+        if (item.ActivityType === "Avgang") {
+          if (seenDepartures.has(sig)) continue;
+          seenDepartures.add(sig);
+          departures.push({
+            signature: sig,
+            name: stationMap[sig] || sig,
+            departureMs: epochMs,
+            depTrack: item.TrackAtLocation || "",
+            timeLabel: new Date(epochMs).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" })
+          });
+        } else if (item.ActivityType === "Ankomst") {
+          if (item.TrackAtLocation) arrivalTracks[sig] = item.TrackAtLocation;
+          if (!lastArrival || epochMs >= lastArrival.arrivalMs) {
+            const estStr = item.EstimatedTimeAtLocation || item.TimeAtLocation;
+            const estMs = estStr ? new Date(estStr).getTime() : NaN;
+            lastArrival = {
+              signature: sig,
+              arrivalMs: epochMs,
+              estimatedMs: Number.isFinite(estMs) ? estMs : epochMs,
+              track: item.TrackAtLocation || ""
+            };
+          }
+        }
+      }
+
+      for (const d of departures) {
+        d.track = arrivalTracks[d.signature] || d.depTrack || "";
+      }
+      departures.sort((a, b) => a.departureMs - b.departureMs);
+      const startSig = departures[0]?.signature || "";
+      const endSig = lastArrival?.signature || departures[departures.length - 1]?.signature || "";
+      const route = !startSig || !endSig ? "" : (startSig === endSig ? startSig : `${startSig}-${endSig}`);
+
+      let end = null;
+      const lastDep = departures[departures.length - 1];
+      if (lastArrival && (!lastDep || lastArrival.arrivalMs > lastDep.departureMs)) {
+        const fmt = ms => new Date(ms).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
+        end = {
+          signature: lastArrival.signature,
+          name: stationMap[lastArrival.signature] || lastArrival.signature,
+          arrivalMs: lastArrival.arrivalMs,
+          estimatedMs: lastArrival.estimatedMs,
+          timeLabel: fmt(lastArrival.arrivalMs),
+          estLabel: fmt(lastArrival.estimatedMs),
+          track: lastArrival.track
+        };
+      }
+
+      return { stops: departures, route, terminus: end };
+    }
+
+    function renderTrainHeader(trainNo, route) {
+      trainNumberEl.textContent = "TÅG " + trainNo + (route ? " · " + route : "");
+    }
+
+    function renderTerminusArrival() {
+      const el = document.getElementById("terminusArrival");
+      if (terminus && terminus.signature && terminus.timeLabel) {
+        el.textContent = "Ord. ankomst " + terminus.signature.toUpperCase() + " " + terminus.timeLabel;
+        el.classList.remove("hidden");
+      } else {
+        el.textContent = "";
+        el.classList.add("hidden");
+      }
+    }
+
+    async function fetchCurrentDeviation(apiKey, trainIdent) {
+      const today = new Date().toLocaleDateString("sv-SE");
+      const stationMap = await getStationNames(apiKey);
+      const xml = `
+        <REQUEST>
+          <LOGIN authenticationkey="${apiKey}" />
+          <QUERY objecttype="TrainAnnouncement" schemaversion="1.9"
+                 orderby="TimeAtLocation desc" limit="1">
+            <FILTER>
+              <EQ name="AdvertisedTrainIdent" value="${trainIdent}" />
+              <EQ name="DepartureDateOTN" value="${today}" />
+              <EXISTS name="TimeAtLocation" value="true" />
+            </FILTER>
+            <INCLUDE>LocationSignature</INCLUDE>
+            <INCLUDE>AdvertisedTimeAtLocation</INCLUDE>
+            <INCLUDE>TimeAtLocation</INCLUDE>
+            <INCLUDE>ActivityType</INCLUDE>
+          </QUERY>
+        </REQUEST>`;
+
+      const data = await tvPost(xml);
+      const item = data?.RESPONSE?.RESULT?.[0]?.TrainAnnouncement?.[0];
+      if (!item?.TimeAtLocation || !item?.AdvertisedTimeAtLocation) return null;
+
+      const actualMs = new Date(item.TimeAtLocation).getTime();
+      const scheduledMs = new Date(item.AdvertisedTimeAtLocation).getTime();
+      if (!Number.isFinite(actualMs) || !Number.isFinite(scheduledMs)) return null;
+
+      return {
+        minutes: Math.round((actualMs - scheduledMs) / 60000),
+        station: stationMap[item.LocationSignature] || item.LocationSignature || "Okänd plats"
+      };
+    }
+
+    function showDeviation(deviation) {
+      if (!deviation || !Number.isFinite(deviation.minutes)) {
+        delayValueEl.textContent = "—";
+        delayValueEl.className = "delay";
+        return;
+      }
+      const minutes = deviation.minutes;
+      const value = minutes > 0 ? "+" + minutes : String(minutes);
+      delayValueEl.textContent = value + " (" + deviation.station + ")";
+      delayValueEl.className = "delay" + (minutes > 0 ? " late" : minutes < 0 ? " early" : "");
+    }
+
+    function runTick() {
+      const now = Date.now();
+      subInfoEl.classList.remove("arrival", "departure-info");
+      const current = stops.find(s => now <= s.departureMs + 15000);
+
+      if (!current && terminus && now <= Math.max(terminus.arrivalMs, terminus.estimatedMs) + 120000) {
+        document.body.className = "";
+        lblTop.textContent = "SLUTSTATION";
+        stationNameEl.textContent = terminus.name;
+        showPlaceType(terminus);
+        stationNameEl.classList.remove("hidden");
+        bigValueEl.classList.add("hidden");
+        subInfoEl.classList.add("arrival");
+        subInfoEl.innerHTML = "Ord. ankomst <b>" + terminus.timeLabel + "</b>\nBeräknad ankomst <b>" + terminus.estLabel + "</b>";
+        trackInfoEl.textContent = terminus.track ? "Spår " + terminus.track : "";
+        return;
+      }
+
+      if (!current) {
+        document.body.className = "";
+        lblTop.textContent = "KLAR";
+        stationNameEl.textContent = "Slutstation nådd";
+        showPlaceType(null);
+        bigValueEl.classList.add("hidden");
+        subInfoEl.textContent = "";
+        trackInfoEl.textContent = "";
+        clearInterval(timerId);
+        timerId = null;
+        return;
+      }
+
+      trackInfoEl.textContent = current.track ? "Spår " + current.track : "";
+      showPlaceType(current);
+      const diffSec = Math.floor((current.departureMs - now) / 1000);
+
+      if (diffSec > 120) {
+        document.body.className = "";
+        lblTop.textContent = "NÄSTA STATION";
+        stationNameEl.textContent = current.name;
+        bigValueEl.classList.add("hidden");
+        subInfoEl.classList.add("departure-info");
+        subInfoEl.innerHTML = "Avgångstid&nbsp;" + current.timeLabel;
+      } else if (diffSec >= 0) {
+        document.body.className = "state-countdown";
+        lblTop.textContent = current.name;
+        stationNameEl.classList.add("hidden");
+        bigValueEl.className = "countdown" + (diffSec <= 30 ? " urgent" : diffSec > 60 ? " early" : "");
+        bigValueEl.textContent = String(diffSec);
+        subInfoEl.classList.add("departure-info");
+        subInfoEl.innerHTML = "Avgångstid&nbsp;" + current.timeLabel;
+        return;
+      } else {
+        document.body.className = "state-departure";
+        lblTop.textContent = current.name;
+        stationNameEl.classList.add("hidden");
+        bigValueEl.className = "avgang";
+        bigValueEl.textContent = "AVGÅNG";
+        subInfoEl.classList.add
