@@ -145,7 +145,6 @@
       line-height: 1;
       margin: 8px 0 12px;
     }
-    .countdown.early { color: #888; }
     .countdown.urgent { color: #ff5252; }
     .avgang {
       font-size: clamp(46px, 15vw, 84px);
@@ -182,17 +181,52 @@
       gap: 10px;
       margin-top: 8px;
     }
-    #btnStop { margin-top: 0; }
+    #btnStop { margin-top: 96px; }
     .terminus-arrival {
+      white-space: pre-line;
+      margin-top: 160px;
       width: 100%;
       padding: 6px 8px;
-      color: #ddd;
+      color: #999;
       font-size: 16px;
       font-weight: 600;
       letter-spacing: 0.4px;
       text-align: center;
     }
+    body.state-countdown .terminus-arrival,
+    body.state-departure .terminus-arrival { visibility: hidden; }
     .hidden { display: none !important; }
+
+    /* ---------- Ny design ---------- */
+    :root { color-scheme: dark; }
+    body { background:#000; min-height:100dvh; margin:0; padding:0; justify-content:stretch;
+      font-family:"Segoe UI",Roboto,-apple-system,sans-serif; font-variant-numeric:tabular-nums; }
+    body.state-countdown { background:#14181d; }
+    body.state-departure { background:#07361a; }
+    .card, body.state-countdown .card, body.state-departure .card {
+      background:transparent; border-radius:0; max-width:480px; box-sizing:border-box; }
+    #view-search { margin:auto; padding:24px; min-height:0; justify-content:center; gap:14px; }
+    #view-search input { background:#101318; border:1px solid #343b45; border-radius:10px; }
+    #btnStart { background:#1668c7; border:0; border-radius:10px; min-height:56px; }
+    #view-clock { flex:1; width:100%; min-height:100dvh; gap:0;
+      padding:max(12px,env(safe-area-inset-top)) 18px max(14px,env(safe-area-inset-bottom)); }
+    .top-bar { width:100%; display:flex; flex-direction:row; flex-wrap:wrap-reverse; justify-content:space-between;
+      align-items:baseline; gap:6px 12px; margin:0; padding:0 0 10px; border-bottom:1px solid #2c323a; }
+    .top-bar .train-number { font-size:20px; font-weight:600; color:#fff; margin:0; letter-spacing:0; }
+    .top-bar .delay { font-size:22px; font-weight:700; margin:0 0 0 auto; }
+    .main-block { flex:1; width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; }
+    .label { font-size:17px; color:#9aa4b1; letter-spacing:0; text-transform:none; font-weight:600; }
+    .station { font-size:clamp(46px,13vw,68px); font-weight:700; line-height:1.05; margin:4px 0; overflow-wrap:anywhere; }
+    .countdown { font-family:inherit; font-size:clamp(130px,44vw,210px); font-weight:700; letter-spacing:-3px; margin:0; }
+    .avgang { font-size:clamp(60px,18vw,92px); letter-spacing:1px; color:#fff; }
+    .sub { margin:8px 0 0; color:#c9d0d8; }
+    .track { margin:0; }
+    .footer-block { gap:14px; margin:0; align-items:center; }
+    #btnStop { width:100%; min-height:52px; margin:0; background:transparent; color:#aeb6c0;
+      border:1px solid #3a414b; border-radius:10px; font-size:17px; font-weight:600; }
+    #btnStop:active { background:#262c34; }
+    button:focus-visible, input:focus-visible { outline:2px solid #4aa8ff; outline-offset:2px; }
+    .terminus-arrival { margin:0; padding:0; color:#8b939d; font-size:16px; font-weight:500; line-height:1.5; letter-spacing:0; min-height:3em; }
   </style>
 </head>
 <body>
@@ -473,6 +507,12 @@
       const el = document.getElementById("terminusArrival");
       if (terminus && terminus.signature && terminus.timeLabel) {
         el.textContent = "Ord. ankomst " + terminus.signature.toUpperCase() + " " + terminus.timeLabel;
+        if (stops.length) {
+          // Restid enligt tabell: första ordinarie avgång till sista ordinarie ankomst.
+          const min = Math.round((terminus.arrivalMs - stops[0].departureMs) / 60000);
+          const h = Math.floor(min / 60);
+          el.textContent += "\nRestid " + (h ? h + " h " : "") + (min % 60) + " min";
+        }
         el.classList.remove("hidden");
       } else {
         el.textContent = "";
@@ -574,7 +614,7 @@
         document.body.className = "state-countdown";
         lblTop.textContent = current.name;
         stationNameEl.classList.add("hidden");
-        bigValueEl.className = "countdown" + (diffSec <= 30 ? " urgent" : diffSec > 60 ? " early" : "");
+        bigValueEl.className = "countdown" + (diffSec <= 30 ? " urgent" : "");
         bigValueEl.textContent = String(diffSec);
         subInfoEl.classList.add("departure-info");
         subInfoEl.innerHTML = "Avgångstid&nbsp;" + current.timeLabel;
