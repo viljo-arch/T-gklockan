@@ -200,7 +200,7 @@
   <!-- Sökvy -->
   <div id="view-search" class="card">
     <h1>Avgångsklocka</h1>
-    <input id="apiKey" type="password" placeholder="Trafikverket API-nyckel" autocomplete="off" />
+    <input id="apiKey" type="text" placeholder="Trafikverket API-nyckel" autocomplete="off" />
     <input id="trainNo" type="tel" inputmode="numeric" placeholder="Tågnummer (t.ex. 847)" autocomplete="off" />
     <button id="btnStart">Starta</button>
     <div id="status" class="status"></div>
@@ -234,7 +234,6 @@
     const PLACE_TYPE_CACHE_KEY = "tv_place_types_v1";
     const PLACE_TYPE_URL = "https://vektor-pr.trafikverket.se/gis/rest/services/VR_2026/VR_26_Informationslager/MapServer/2/query";
     const API_KEY_STORAGE = "tv_api_key";
-    const DEFAULT_API_KEY = "d77eb9b8a13f4e6faa5a22ca876ac956";
 
     const apiKeyInput = document.getElementById("apiKey");
     const trainNoInput = document.getElementById("trainNo");
@@ -258,7 +257,7 @@
     let refreshInProgress = false;
     let wakeLock = null;
 
-    apiKeyInput.value = localStorage.getItem(API_KEY_STORAGE) || DEFAULT_API_KEY;
+    apiKeyInput.value = localStorage.getItem(API_KEY_STORAGE) || "";
 
     async function requestWakeLock() {
       try {
@@ -584,4 +583,5 @@
         stationNameEl.classList.add("hidden");
         bigValueEl.className = "avgang";
         bigValueEl.textContent = "AVGÅNG";
-        subInfoEl.classList.add
+        subInfoEl.classList.add("departure-info");
+        subInfoEl.innerHTML = "Avgångstid&nbsp;" + current.ti
