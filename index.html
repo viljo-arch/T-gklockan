@@ -21,10 +21,9 @@
       justify-content: flex-start;
       padding: 16px;
       text-align: center;
-      transition: background 0.25s ease;
     }
-    body.state-countdown { background: #1c1c1c; }
-    body.state-departure { background: #0d3b13; }
+    body.state-countdown { background: #000; }
+    body.state-departure { background: #000; }
 
     .card {
       width: 100%;
@@ -39,8 +38,8 @@
       justify-content: space-between;
       gap: 10px;
     }
-    body.state-countdown .card { background: #1c1c1c; }
-    body.state-departure .card { background: #0d3b13; }
+    body.state-countdown .card { background: #000; }
+    body.state-departure .card { background: #000; }
 
     #view-search {
       justify-content: center;
@@ -201,8 +200,8 @@
     :root { color-scheme: dark; }
     body { background:#000; min-height:100dvh; margin:0; padding:0; justify-content:stretch;
       font-family:"Segoe UI",Roboto,-apple-system,sans-serif; font-variant-numeric:tabular-nums; }
-    body.state-countdown { background:#14181d; }
-    body.state-departure { background:#07361a; }
+    body.state-countdown { background: #000; }
+    body.state-departure { background: #000; }
     .card, body.state-countdown .card, body.state-departure .card {
       background:transparent; border-radius:0; max-width:480px; box-sizing:border-box; }
     #view-search { margin:auto; padding:24px; min-height:0; justify-content:center; gap:14px; }
@@ -212,12 +211,12 @@
       padding:max(12px,env(safe-area-inset-top)) 18px max(14px,env(safe-area-inset-bottom)); }
     .top-bar { width:100%; display:flex; flex-direction:row; flex-wrap:wrap-reverse; justify-content:space-between;
       align-items:baseline; gap:6px 12px; margin:0; padding:0 0 10px; border-bottom:1px solid #2c323a; }
-    .top-bar .train-number { font-size:20px; font-weight:600; color:#fff; margin:0; letter-spacing:0; }
+    .top-bar .train-number { font-size:20px; font-weight:600; color:#9aa4b1; margin:0; letter-spacing:0; font-family:"Avenir Next Condensed","Roboto Condensed",sans-serif-condensed,"Arial Narrow",Arial,sans-serif; }
     .top-bar .delay { font-size:22px; font-weight:700; margin:0 0 0 auto; }
     .main-block { flex:1; width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; }
     .label { font-size:17px; color:#9aa4b1; letter-spacing:0; text-transform:none; font-weight:600; }
     .station { font-size:clamp(46px,13vw,68px); font-weight:700; line-height:1.05; margin:4px 0; overflow-wrap:anywhere; }
-    .countdown { font-family:inherit; font-size:clamp(130px,44vw,210px); font-weight:700; letter-spacing:-3px; margin:0; }
+    .countdown { font-family:inherit; font-size:clamp(64px,19vw,100px); font-weight:700; letter-spacing:-2px; margin:0; }
     .avgang { font-size:clamp(60px,18vw,92px); letter-spacing:1px; color:#fff; }
     .sub { margin:8px 0 0; color:#c9d0d8; }
     .track { margin:0; }
@@ -227,6 +226,48 @@
     #btnStop:active { background:#262c34; }
     button:focus-visible, input:focus-visible { outline:2px solid #4aa8ff; outline-offset:2px; }
     .terminus-arrival { margin:0; padding:0; color:#8b939d; font-size:16px; font-weight:500; line-height:1.5; letter-spacing:0; min-height:3em; }
+    .divider { width:100%; margin-top:40px; border-top:1px solid #2c323a; }
+    .dep-time { width:100%; margin-top:48px; font-size:22px; font-weight:600; color:#fff; min-height:1.3em; }
+    #view-clock .main-block { justify-content:flex-start; margin:0; padding-top:12px; }
+    .top-bar { min-height:44px; }
+    #btnStop .train-number { font-size:20px; font-weight:600; color:inherit; margin:0; letter-spacing:0; font-family:inherit; }
+    #btnStop .train-number:empty::before { content:"Stoppa"; }
+    .divider.footer-divider { margin:0 0 140px; }
+
+    /* Gemensam layout för alla klocklägen */
+    body.state-countdown, body.state-departure { background: #000; }
+    #view-clock { max-width:480px; }
+    #view-clock .main-block { padding-top:clamp(16px,4vh,40px); gap:8px; }
+    #view-clock .station { margin:4px 0; }
+    #view-clock .divider { margin-top:clamp(16px,4vh,40px); }
+    #view-clock .footer-divider { margin:0 0 12px; }
+    #view-clock .dep-time { margin-top:clamp(16px,4vh,40px); }
+    #view-clock .countdown, #view-clock .avgang { margin:0; line-height:1.05; }
+    #view-clock .avgang { color:#00c000; font-size:clamp(40px,12vw,60px) !important; font-weight:400 !important; font-family:Arial,Helvetica,sans-serif; letter-spacing:normal; text-transform:none; font-style:normal; }
+    #view-clock .footer-block { margin-top:auto; }
+    #view-clock .terminus-arrival { min-height:3em; }
+    #view-clock .top-bar { justify-content:flex-end; }
+    /* Helbreddsavdelare, samma som övriga avdelare */
+    #view-clock .countdown, #view-clock .avgang {
+      width:100%; padding-bottom:18px; border-bottom:none;
+    }
+    #view-clock .timer-divider { margin:0; }
+    /* Reservera samma höjd även när timertexten är dold. */
+    #view-clock #bigValue {
+      height: clamp(68px, 20vw, 106px);
+      flex: 0 0 clamp(68px, 20vw, 106px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    #view-clock #bigValue.invisible { visibility: hidden; }
+    #view-clock #trackInfo, #view-clock #trackInfo * { color:#bdbdbd !important; }
+    #view-clock #nowClock { margin-right:auto; color:#bdbdbd; font-size:18px; font-family:Arial,Helvetica,sans-serif; font-variant-numeric:tabular-nums; }
+    #view-clock #depTime, #view-clock #depTime * { color:#bdbdbd !important; }
+    @keyframes avgangBlink { 0%, 100% { opacity:1; } 50% { opacity:0.9; } }
+    #view-clock .avgang { animation: avgangBlink 1.2s ease-in-out infinite; }
+    #view-clock #btnStop { font-family:inherit; }
   </style>
 </head>
 <body>
@@ -243,21 +284,27 @@
   <!-- Klockvy -->
   <div id="view-clock" class="card hidden">
     <div class="top-bar">
+      <div id="nowClock"></div>
       <div id="delayValue" class="delay">—</div>
-      <div id="trainNumber" class="train-number"></div>
+      
     </div>
+
 
     <div class="main-block">
       <div id="lblTop" class="label">NÄSTA STATION</div>
       <div id="stationName" class="station">—</div>
       <div id="stationType" class="station-type"></div>
-      <div id="bigValue" class="countdown hidden">120</div>
       <div id="subInfo" class="sub"></div>
       <div id="trackInfo" class="track"></div>
+      <div id="depTime" class="dep-time"></div>
+      <div class="divider"></div>
+      <div id="bigValue" class="countdown invisible">120</div>
+      <div class="divider timer-divider"></div>
     </div>
 
     <div class="footer-block">
-      <button id="btnStop" class="secondary">Stoppa</button>
+      <div class="divider footer-divider"></div>
+      <button id="btnStop" class="secondary"><span id="trainNumber" class="train-number"></span></button>
       <div id="terminusArrival" class="terminus-arrival hidden"></div>
     </div>
   </div>
@@ -438,6 +485,8 @@
       const seenDepartures = new Set();
       const departures = [];
       const arrivalTracks = {};
+      const arrivedAt = new Set();
+      const actualArrivals = {};
       let lastArrival = null;
 
       for (const item of items) {
@@ -455,10 +504,12 @@
             signature: sig,
             name: stationMap[sig] || sig,
             departureMs: epochMs,
+            departed: Boolean(item.TimeAtLocation),
             depTrack: item.TrackAtLocation || "",
             timeLabel: new Date(epochMs).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" })
           });
         } else if (item.ActivityType === "Ankomst") {
+          if (item.TimeAtLocation) { arrivedAt.add(sig); actualArrivals[sig] = item.TimeAtLocation; }
           if (item.TrackAtLocation) arrivalTracks[sig] = item.TrackAtLocation;
           if (!lastArrival || epochMs >= lastArrival.arrivalMs) {
             const estStr = item.EstimatedTimeAtLocation || item.TimeAtLocation;
@@ -474,6 +525,7 @@
       }
 
       for (const d of departures) {
+        d.arrived = arrivedAt.has(d.signature);
         d.track = arrivalTracks[d.signature] || d.depTrack || "";
       }
       departures.sort((a, b) => a.departureMs - b.departureMs);
@@ -492,7 +544,9 @@
           estimatedMs: lastArrival.estimatedMs,
           timeLabel: fmt(lastArrival.arrivalMs),
           estLabel: fmt(lastArrival.estimatedMs),
-          track: lastArrival.track
+          track: lastArrival.track,
+          delayMin: actualArrivals[lastArrival.signature] ? Math.round((new Date(actualArrivals[lastArrival.signature]).getTime() - lastArrival.arrivalMs) / 60000) : null,
+          actualLabel: actualArrivals[lastArrival.signature] ? fmt(new Date(actualArrivals[lastArrival.signature]).getTime()) : ""
         };
       }
 
@@ -568,8 +622,18 @@
 
     function runTick() {
       const now = Date.now();
-      subInfoEl.classList.remove("arrival", "departure-info");
-      const current = stops.find(s => now <= s.departureMs + 15000);
+      subInfoEl.classList.remove("arrival");
+      subInfoEl.textContent = "";
+      depTimeEl.textContent = "";
+
+      // AVGÅNG visas i 20 sekunder efter tabelltiden, oavsett var tåget är.
+      const current = stops.find(s => now <= s.departureMs + 20000);
+
+      // 2 sekunder helt svart efter AVGÅNG: namn, typ, spår och tider döljs.
+      const blank = stops.some(s => now > s.departureMs + 20000 && now <= s.departureMs + 22000);
+      for (const el of [stationNameEl, stationTypeEl, trackInfoEl, depTimeEl, subInfoEl]) {
+        el.style.visibility = blank ? "hidden" : "";
+      }
 
       if (!current && terminus && now <= Math.max(terminus.arrivalMs, terminus.estimatedMs) + 120000) {
         document.body.className = "";
@@ -577,7 +641,7 @@
         stationNameEl.textContent = terminus.name;
         showPlaceType(terminus);
         stationNameEl.classList.remove("hidden");
-        bigValueEl.classList.add("hidden");
+        bigValueEl.classList.add("invisible");
         subInfoEl.classList.add("arrival");
         subInfoEl.innerHTML = "Ord. ankomst <b>" + terminus.timeLabel + "</b>\nBeräknad ankomst <b>" + terminus.estLabel + "</b>";
         trackInfoEl.textContent = terminus.track ? "Spår " + terminus.track : "";
@@ -590,11 +654,13 @@
         stationNameEl.textContent = "Slutstation nådd";
         stationNameEl.classList.remove("hidden");
         showPlaceType(null);
-        bigValueEl.classList.add("hidden");
-        subInfoEl.textContent = "";
+        bigValueEl.classList.add("invisible");
+        // Verklig ankomsttid enligt Trafikverket, när den har rapporterats.
+        subInfoEl.style.whiteSpace = "pre-line";
+        subInfoEl.textContent = terminus?.actualLabel
+          ? "Ankomst " + terminus.actualLabel + "\n" + (terminus.delayMin > 0 ? "+" : "") + terminus.delayMin + " min"
+          : "";
         trackInfoEl.textContent = "";
-        clearInterval(timerId);
-        timerId = null;
         return;
       }
 
@@ -604,32 +670,32 @@
 
       if (diffSec > 120) {
         document.body.className = "";
-        lblTop.textContent = "NÄSTA STATION";
+        lblTop.textContent = current.arrived ? "STATION" : "NÄSTA STATION";
         stationNameEl.textContent = current.name;
         stationNameEl.classList.remove("hidden");
-        bigValueEl.classList.add("hidden");
-        subInfoEl.classList.add("departure-info");
-        subInfoEl.innerHTML = "Avgångstid&nbsp;" + current.timeLabel;
+        bigValueEl.className = "countdown invisible";
+        depTimeEl.textContent = "Avgång\u00a0" + current.timeLabel;
       } else if (diffSec >= 0) {
         document.body.className = "state-countdown";
-        lblTop.textContent = current.name;
-        stationNameEl.classList.add("hidden");
+        lblTop.textContent = current.arrived ? "STATION" : "NÄSTA STATION";
+        stationNameEl.textContent = current.name;
+        stationNameEl.classList.remove("hidden");
         bigValueEl.className = "countdown" + (diffSec <= 30 ? " urgent" : "");
         bigValueEl.textContent = String(diffSec);
-        subInfoEl.classList.add("departure-info");
-        subInfoEl.innerHTML = "Avgångstid&nbsp;" + current.timeLabel;
+        depTimeEl.textContent = "Avgång\u00a0" + current.timeLabel;
         return;
       } else {
         document.body.className = "state-departure";
-        lblTop.textContent = current.name;
-        stationNameEl.classList.add("hidden");
+        lblTop.textContent = current.arrived ? "STATION" : "NÄSTA STATION";
+        stationNameEl.textContent = current.name;
+        stationNameEl.classList.remove("hidden");
         bigValueEl.className = "avgang";
         bigValueEl.textContent = "AVGÅNG";
-        subInfoEl.classList.add("departure-info");
-        subInfoEl.innerHTML = "Avgångstid&nbsp;" + current.timeLabel;
+        depTimeEl.textContent = "Avgång\u00a0" + current.timeLabel;
       }
     }
 
+    const depTimeEl = document.getElementById("depTime");
     let session = 0;
 
     async function refresh(apiKey, trainNo, id) {
@@ -680,7 +746,7 @@
         viewClock.classList.remove("hidden");
         timerId = setInterval(runTick, 250);
         runTick();
-        refreshTimerId = setInterval(() => refresh(apiKey, trainNo, id), 30000);
+        refreshTimerId = setInterval(() => refresh(apiKey, trainNo, id), 10000);
         refresh(apiKey, trainNo, id);
       } catch (error) {
         releaseWakeLock();
@@ -706,6 +772,12 @@
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && timerId) requestWakeLock();
     });
-  </script>
+  
+    // Klocka med aktuell tid mellan strecken.
+    const nowClockEl = document.getElementById("nowClock");
+    const showNow = () => { nowClockEl.textContent = new Date().toLocaleTimeString("sv-SE", { hour:"2-digit", minute:"2-digit" }); };
+    showNow();
+    setInterval(showNow, 250);
+</script>
 </body>
 </html>
