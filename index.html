@@ -352,6 +352,8 @@
     let routeLabel = "";
     let timerId = null;
     let refreshTimerId = null;
+    let deviationTimerId = null;
+    let activeRun = null;
     let refreshInProgress = false;
     let wakeLock = null;
 
@@ -733,13 +735,40 @@
         routeLabel = timetable.route;
         renderTrainHeader(trainNo, routeLabel);
         renderTerminusArrival();
-        const deviation = await fetchCurrentDeviation(apiKey, trainNo);
-        if (id === session) showDeviation(deviation);
       } catch (error) {
         console.warn("Kunde inte uppdatera:", error);
       } finally {
         refreshInProgress = false;
       }
+    }
+
+    let deviationInProgress = false;
+    async function refreshDeviation(apiKey, trainNo, id) {
+      if (deviationInProgress || id !== session || document.hidden) return;
+      deviationInProgress = true;
+      try {
+        const deviation = await fetchCurrentDeviation(apiKey, trainNo);
+        if (id === session) showDeviation(deviation);
+      } catch (error) {
+        console.warn("Kunde inte uppdatera försening:", error);
+      } finally { deviationInProgress = false; }
+    }
+
+    function pauseTimers() {
+      clearInterval(timerId);
+      clearInterval(refreshTimerId);
+      clearInterval(deviationTimerId);
+      timerId = refreshTimerId = deviationTimerId = null;
+    }
+
+    function resumeTimers() {
+      if (!activeRun || document.hidden) return;
+      pauseTimers();
+      const { apiKey, trainNo, id } = activeRun;
+      runTick();
+      timerId = setInterval(runTick, 1000);
+      refreshTimerId = setInterval(() => refresh(apiKey, trainNo, id), 300000);
+      deviationTimerId = setInterval(() => refreshDeviation(apiKey, trainNo, id), 30000);
     }
 
     async function start() {
@@ -767,10 +796,9 @@
         statusEl.textContent = "";
         viewSearch.classList.add("hidden");
         viewClock.classList.remove("hidden");
-        timerId = setInterval(runTick, 250);
-        runTick();
-        refreshTimerId = setInterval(() => refresh(apiKey, trainNo, id), 10000);
-        refresh(apiKey, trainNo, id);
+        activeRun = { apiKey, trainNo, id };
+        resumeTimers();
+        refreshDeviation(apiKey, trainNo, id);
       } catch (error) {
         releaseWakeLock();
         statusEl.textContent = "Fel: " + error.message;
@@ -781,9 +809,8 @@
 
     function stop() {
       session++;
-      clearInterval(timerId);
-      clearInterval(refreshTimerId);
-      timerId = refreshTimerId = null;
+      activeRun = null;
+      pauseTimers();
       releaseWakeLock();
       document.body.className = "";
       viewClock.classList.add("hidden");
@@ -793,14 +820,19 @@
     document.getElementById("btnStart").addEventListener("click", start);
     document.getElementById("btnStop").addEventListener("click", stop);
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && timerId) requestWakeLock();
+      if (!activeRun) return;
+      if (document.hidden) {
+        pauseTimers();
+        releaseWakeLock();
+      } else {
+        requestWakeLock();
+        resumeTimers();
+        const { apiKey, trainNo, id } = activeRun;
+        refresh(apiKey, trainNo, id);
+        refreshDeviation(apiKey, trainNo, id);
+      }
     });
   
-    // Klocka med aktuell tid mellan strecken.
-    const nowClockEl = document.getElementById("nowClock");
-    const showNow = () => { nowClockEl.textContent = new Date().toLocaleTimeString("sv-SE", { hour:"2-digit", minute:"2-digit" }); };
-    showNow();
-    setInterval(showNow, 250);
 </script>
 </body>
 </html>
