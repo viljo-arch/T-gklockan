@@ -238,7 +238,7 @@
     body.state-countdown, body.state-departure { background: #000; }
     #view-clock { max-width:480px; }
     #view-clock .main-block { padding-top:clamp(16px,4vh,40px); gap:8px; }
-    #view-clock .station { margin:4px 0; }
+    #view-clock .station { margin:4px 0; color:#cfcfcf; }
     #view-clock .divider { margin-top:clamp(16px,4vh,40px); }
     #view-clock .footer-divider { margin:0 0 12px; }
     #view-clock .dep-time { margin-top:clamp(16px,4vh,40px); }
@@ -262,12 +262,29 @@
       padding: 0;
     }
     #view-clock #bigValue.invisible { visibility: hidden; }
-    #view-clock #trackInfo, #view-clock #trackInfo * { color:#bdbdbd !important; }
+    #view-clock #trackInfo, #view-clock #trackInfo * { color:#8c8c8c !important; font-weight:400 !important; }
     #view-clock #nowClock { margin-right:auto; color:#bdbdbd; font-size:18px; font-family:Arial,Helvetica,sans-serif; font-variant-numeric:tabular-nums; }
     #view-clock #depTime, #view-clock #depTime * { color:#bdbdbd !important; }
     @keyframes avgangBlink { 0%, 100% { opacity:1; } 50% { opacity:0.9; } }
     #view-clock .avgang { animation: avgangBlink 1.2s ease-in-out infinite; }
     #view-clock #btnStop { font-family:inherit; }
+    #view-clock #nowClock, #view-clock #terminusArrival, #view-clock .footer-divider { display:none !important; }
+    #view-clock .footer-block { position:relative; top:-50px; }
+    #view-clock #depTime { font-size:26px; }
+    #view-clock #delayValue { font-size:26px; }
+    #view-clock #subInfo { line-height:2.1; white-space:pre-line; }
+
+    /* 120–61 sekunder: något dämpad siffra */
+    #view-clock .countdown.dim { color:#d6d6d6; }
+
+    /* Tydligare knapp med tågnummer och sträcka */
+    #btnStop { color:#7d848d; background:#080a0d; border:1px solid #14181e; padding:12px 14px; }
+    #btnStop:active { background:#171b21; }
+    #btnStop .train-number { font-size:20px; font-weight:400; line-height:1.35; letter-spacing:0.3px; font-family:Arial,Helvetica,sans-serif; }
+  
+    /* Enklare version: fet sen/tidig-siffra, ingen rubrik eller platstyp */
+    #view-clock #lblTop, #view-clock #stationType { display:none !important; }
+    #view-clock #delayValue { font-weight:700 !important; opacity:0.65; }
   </style>
 </head>
 <body>
@@ -294,8 +311,8 @@
       <div id="lblTop" class="label">NÄSTA STATION</div>
       <div id="stationName" class="station">—</div>
       <div id="stationType" class="station-type"></div>
-      <div id="subInfo" class="sub"></div>
       <div id="trackInfo" class="track"></div>
+      <div id="subInfo" class="sub"></div>
       <div id="depTime" class="dep-time"></div>
       <div class="divider"></div>
       <div id="bigValue" class="countdown invisible">120</div>
@@ -554,7 +571,9 @@
     }
 
     function renderTrainHeader(trainNo, route) {
-      trainNumberEl.textContent = "TÅG " + trainNo + (route ? " · " + route : "");
+      // Första avgången och sista ankomsten enligt tabellen.
+      const times = [stops[0]?.timeLabel, terminus?.timeLabel].filter(Boolean).join("\u2013");
+      trainNumberEl.textContent = [trainNo, route, times].filter(Boolean).join(" · ");
     }
 
     function renderTerminusArrival() {
@@ -616,8 +635,12 @@
       }
       const minutes = deviation.minutes;
       const value = minutes > 0 ? "+" + minutes : String(minutes);
-      delayValueEl.textContent = value + " (" + deviation.station + ")";
-      delayValueEl.className = "delay" + (minutes > 0 ? " late" : minutes < 0 ? " early" : "");
+      delayValueEl.textContent = value;
+      const stationPart = document.createElement("span");
+      stationPart.textContent = " (" + deviation.station + ")";
+      stationPart.style.fontWeight = "400";
+      delayValueEl.appendChild(stationPart);
+      delayValueEl.className = "delay" + (minutes > 0 ? " late" : " early");
     }
 
     function runTick() {
@@ -626,11 +649,11 @@
       subInfoEl.textContent = "";
       depTimeEl.textContent = "";
 
-      // AVGÅNG visas i 20 sekunder efter tabelltiden, oavsett var tåget är.
-      const current = stops.find(s => now <= s.departureMs + 20000);
+      // AVGÅNG visas i 40 sekunder efter tabelltiden, oavsett var tåget är.
+      const current = stops.find(s => now <= s.departureMs + 40000);
 
-      // 2 sekunder helt svart efter AVGÅNG: namn, typ, spår och tider döljs.
-      const blank = stops.some(s => now > s.departureMs + 20000 && now <= s.departureMs + 22000);
+      // 4 sekunder helt svart efter AVGÅNG: namn, typ, spår och tider döljs.
+      const blank = stops.some(s => now > s.departureMs + 40000 && now <= s.departureMs + 44000);
       for (const el of [stationNameEl, stationTypeEl, trackInfoEl, depTimeEl, subInfoEl]) {
         el.style.visibility = blank ? "hidden" : "";
       }
@@ -643,7 +666,7 @@
         stationNameEl.classList.remove("hidden");
         bigValueEl.classList.add("invisible");
         subInfoEl.classList.add("arrival");
-        subInfoEl.innerHTML = "Ord. ankomst <b>" + terminus.timeLabel + "</b>\nBeräknad ankomst <b>" + terminus.estLabel + "</b>";
+        subInfoEl.innerHTML = "Ankomsttid <b>" + terminus.timeLabel + "</b>\nBeräknad ankomsttid <b>" + terminus.estLabel + "</b>";
         trackInfoEl.textContent = terminus.track ? "Spår " + terminus.track : "";
         return;
       }
@@ -658,9 +681,9 @@
         // Verklig ankomsttid enligt Trafikverket, när den har rapporterats.
         subInfoEl.style.whiteSpace = "pre-line";
         subInfoEl.textContent = terminus?.actualLabel
-          ? "Ankomst " + terminus.actualLabel + "\n" + (terminus.delayMin > 0 ? "+" : "") + terminus.delayMin + " min"
+          ? "Ankomsttid " + terminus.actualLabel + "\n" + (terminus.delayMin > 0 ? "+" : "") + terminus.delayMin + " min"
           : "";
-        trackInfoEl.textContent = "";
+        trackInfoEl.textContent = terminus?.track ? "Spår " + terminus.track : "";
         return;
       }
 
@@ -680,7 +703,7 @@
         lblTop.textContent = current.arrived ? "STATION" : "NÄSTA STATION";
         stationNameEl.textContent = current.name;
         stationNameEl.classList.remove("hidden");
-        bigValueEl.className = "countdown" + (diffSec <= 30 ? " urgent" : "");
+        bigValueEl.className = "countdown" + (diffSec <= 30 ? " urgent" : diffSec > 60 ? " dim" : "");
         bigValueEl.textContent = String(diffSec);
         depTimeEl.textContent = "Avgång\u00a0" + current.timeLabel;
         return;
